@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tổng kết thu chi từng tháng</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f4f6f9; color: #1f2a37; margin: 0; padding: 24px;
+  }
+  .container { max-width: 880px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .sub { color: #6b7280; margin: 0 0 20px; font-size: 14px; }
+  .card {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    padding: 20px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  }
+  .card h2 { font-size: 18px; margin: 0 0 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .field { flex: 1 1 160px; min-width: 140px; }
+  label { display: block; font-size: 13px; color: #374151; margin-bottom: 5px; font-weight: 600; }
+  input {
+    width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px;
+    font-size: 14px;
+  }
+  input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,.15); }
+  .group { margin-top: 14px; padding-top: 14px; border-top: 1px dashed #e5e7eb; }
+  .group-title { font-size: 13px; font-weight: 700; color: #4b5563; margin-bottom: 10px; }
+  .calc { display: flex; justify-content: space-between; font-size: 14px; padding: 4px 0; color: #374151; }
+  .calc b { color: #111827; }
+  .ct-inline { color: #6b7280; font-size: 12px; font-weight: 400; }
+  .room-total {
+    margin-top: 14px; padding: 12px 14px; background: #eef2ff; border-radius: 8px;
+    display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; color: #1e3a8a;
+  }
+  .room-head { display: flex; justify-content: space-between; align-items: center; }
+  .btn {
+    border: none; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-add { background: #2563eb; color: #fff; }
+  .btn-add:hover { background: #1d4ed8; }
+  .btn-del { background: #fee2e2; color: #b91c1c; padding: 6px 12px; }
+  .btn-del:hover { background: #fecaca; }
+  .grand {
+    background: #064e3b; color: #fff; border-radius: 12px; padding: 22px;
+    display: flex; justify-content: space-between; align-items: center; font-size: 22px; font-weight: 800;
+  }
+  .grand small { display:block; font-size:13px; font-weight:500; opacity:.8; }
+  .note { font-size: 12px; color: #9ca3af; }
+  .loi { display: none; color: #b91c1c; font-size: 12px; margin: 6px 0 0; font-weight: 600; }
+  .loi.show { display: block; }
+  input.invalid { border-color: #dc2626; background: #fef2f2; }
+  .ps-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 12px; }
+  .ps-row .field { flex: 1 1 120px; }
+  .badge-thu { color: #047857; font-weight: 700; }
+  .badge-chi { color: #b91c1c; font-weight: 700; }
+  select { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; background:#fff; }
+  .btn-thu { background: #d1fae5; color: #047857; }
+  .btn-chi { background: #fee2e2; color: #b91c1c; }
+  .grand.green { background:#064e3b; }
+  .grand.gray { background:#374151; font-size:18px; }
+  .tk-table { width: 100%; border-collapse: collapse; }
+  .tk-table td { padding: 9px 4px; border-bottom: 1px solid #f0f1f3; font-size: 14px; }
+  .tk-table td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
+  .tk-table .tk-sub { color: #6b7280; font-size: 12px; padding-left: 14px; }
+  .tk-table .tk-section td { font-weight: 700; color: #4b5563; padding-top: 16px; border-bottom: none; }
+  .tk-amt-thu { color: #047857; }
+  .tk-amt-chi { color: #b91c1c; }
+  .tk-total {
+    margin-top: 16px; padding: 16px 14px; background: #064e3b; color: #fff;
+    border-radius: 10px; display: flex; justify-content: space-between;
+    font-size: 20px; font-weight: 800;
+  }
+  .tk-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
+  #btnChup { background: #0f766e; padding: 8px 14px; }
+  #btnChup:hover { background: #115e59; }
+  .room-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-chup { background: #0f766e; color: #fff; padding: 6px 12px; }
+  .btn-chup:hover { background: #115e59; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Tổng kết thu chi từng tháng</h1>
+
+  <div class="card">
+    <h2>Thông tin chung</h2>
+    <div class="row">
+      <div class="field">
+        <label>Tháng</label>
+        <input type="month" id="thang">
+      </div>
+      <div class="field">
+        <label>Giá tiền điện</label>
+        <input type="number" id="giaDien" min="0" step="0.1" oninput="tinhTat()" placeholder="VD: 3500">
+      </div>
+      <div class="field">
+        <label>Giá tiền nước</label>
+        <input type="number" id="giaNuoc" min="0" step="0.1" oninput="tinhTat()" placeholder="VD: 3500">
+      </div>
+      <div class="field">
+        <label>Giá tiền rác</label>
+        <input type="number" id="giaRac" min="0" step="1" oninput="tinhTat()" placeholder="VD: 30000">
+      </div>
+    </div>
+  </div>
+
+  <div id="dsPhong"></div>
+
+  <button class="btn btn-add" onclick="themPhong()">+ Thêm phòng</button>
+
+  <div class="card">
+    <h2>Thu / Chi phát sinh</h2>
+    <p class="sub" style="margin-bottom:14px;">VD: Thu 5000 - quỹ sinh hoạt; Chi 20000 - sửa đèn</p>
+    <div id="dsPhatSinh"></div>
+    <button class="btn btn-thu" onclick="themPhatSinh('thu')">+ Thêm khoản Thu</button>
+    <button class="btn btn-chi" onclick="themPhatSinh('chi')">+ Thêm khoản Chi</button>
+  </div>
+
+  <div class="card" id="tongKetCard">
+    <div class="tk-head">
+      <h2 style="margin:0;">Tổng kết tháng<span id="grandNote"></span></h2>
+      <button class="btn btn-add no-capture" id="btnChup" onclick="chupAnh()">📷 Lưu ảnh</button>
+    </div>
+    <table class="tk-table">
+      <tbody id="tkBody"></tbody>
+    </table>
+    <div class="tk-total">
+      <span>TỔNG KẾT THÁNG<span id="tongKetThangLabel"></span></span>
+      <span id="tongKet">0</span>
+    </div>
+    <p class="note" style="margin-top:14px;">Tổng kết tháng = tổng thu các phòng + thu phát sinh − chi phát sinh.</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+let dem = 0;
+
+// Chụp một phần tử bất kỳ thành ảnh; các nút có class .no-capture sẽ được ẩn khi chụp
+function chupPhanTu(el, ten){
+  if(typeof html2canvas === 'undefined'){
+    alert('Chưa tải được thư viện chụp ảnh. Vui lòng kiểm tra kết nối mạng rồi thử lại.');
+    return;
+  }
+  const an = el.querySelectorAll('.no-capture');
+  an.forEach(h => h.style.visibility = 'hidden');
+  const tenFile = ten + '.png';
+
+  // Danh sách input/select thật để thay bằng text trong bản chụp (tránh lỗi cắt chữ của html2canvas)
+  const liveFields = Array.from(el.querySelectorAll('input, select'));
+
+  html2canvas(el, {
+    scale: 2,
+    backgroundColor: '#ffffff',
+    onclone: (clonedDoc, clonedEl) => {
+      const clones = Array.from(clonedEl.querySelectorAll('input, select'));
+      liveFields.forEach((live, idx) => {
+        const clone = clones[idx];
+        if(!clone) return;
+        const cs = getComputedStyle(live);
+        const giaTri = (live.tagName === 'SELECT')
+          ? (live.options[live.selectedIndex] ? live.options[live.selectedIndex].text : '')
+          : (live.value || '');
+        const div = clonedDoc.createElement('div');
+        div.textContent = giaTri;
+        div.style.border = '1px solid #d1d5db';
+        div.style.borderRadius = cs.borderRadius;
+        div.style.padding = '8px 10px';
+        div.style.fontSize = cs.fontSize;
+        div.style.fontFamily = cs.fontFamily;
+        div.style.minHeight = cs.height;
+        div.style.boxSizing = 'border-box';
+        div.style.color = '#1f2a37';
+        div.style.background = '#fff';
+        div.style.width = '100%';
+        div.style.lineHeight = '1.4';
+        div.style.whiteSpace = 'nowrap';
+        div.style.overflow = 'hidden';
+        clone.parentNode.replaceChild(div, clone);
+      });
+    }
+  }).then(canvas => {
+    an.forEach(h => h.style.visibility = 'visible');
+    canvas.toBlob(async (blob) => {
+      if(!blob){ alert('Không tạo được ảnh.'); return; }
+      const file = new File([blob], tenFile, { type: 'image/png' });
+
+      // iPhone/iPad: dùng bảng chia sẻ để chọn "Lưu hình ảnh" vào Camera Roll
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: ten });
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return; // người dùng bấm hủy
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      if (isIOS) {
+        window.open(url, '_blank'); // nhấn giữ ảnh rồi chọn "Lưu vào Ảnh"
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } else {
+        const link = document.createElement('a');
+        link.download = tenFile;
+        link.href = url;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+    }, 'image/png');
+  }).catch(err => {
+    an.forEach(h => h.style.visibility = 'visible');
+    alert('Không chụp được ảnh: ' + err);
+  });
+}
+
+function hauTo(){
+  const t = document.getElementById('thang').value;
+  return t ? ('-' + t.split('-')[1] + '-' + t.split('-')[0]) : '';
+}
+
+function chupAnh(){
+  chupPhanTu(document.getElementById('tongKetCard'), 'Tong-ket-thang' + hauTo());
+}
+
+function chupPhong(btn){
+  const card = btn.closest('.card');
+  const i = Array.from(document.querySelectorAll('#dsPhong .card')).indexOf(card) + 1;
+  chupPhanTu(card, 'Thu-Phong-' + i + hauTo());
+}
+
+function fmt(n){
+  if(!isFinite(n)) n = 0;
+  return Math.round(n).toLocaleString('vi-VN');
+}
+
+function themPhong(){
+  dem++;
+  const id = dem;
+  const div = document.createElement('div');
+  div.className = 'card';
+  div.id = 'phong-' + id;
+  div.innerHTML = `
+    <div class="room-head">
+      <h2>Thu Phòng <span class="so-phong">${soPhongHienTai()+1}</span><span class="phongThang"></span></h2>
+      <div class="room-actions no-capture">
+        <button class="btn btn-chup" onclick="chupPhong(this)">📷 Lưu ảnh</button>
+        ${id===1 ? '' : `<button class="btn btn-del" onclick="xoaPhong('phong-${id}')">Xóa</button>`}
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Giá thuê phòng</label>
+        <input type="number" class="gia" min="0" step="1" oninput="tinhTat()" placeholder="VD: 1600000">
+      </div>
+    </div>
+    <div class="group">
+      <div class="group-title">Điện</div>
+      <div class="row">
+        <div class="field"><label>Số điện kỳ trước</label><input type="number" class="dienTruoc" min="0" step="1" oninput="tinhTat()"></div>
+        <div class="field"><label>Số điện kỳ hiện tại</label><input type="number" class="dienNay" min="0" step="1" oninput="tinhTat()"></div>
+      </div>
+      <div class="loi loiDien">⚠️ Số điện kỳ hiện tại phải lớn hơn hoặc bằng kỳ trước</div>
+      <div class="calc"><span>Tiền điện <span class="ct-inline ctDien"></span></span><b class="tienDien">0</b></div>
+    </div>
+    <div class="group">
+      <div class="group-title">Nước</div>
+      <div class="row">
+        <div class="field"><label>Số nước kỳ trước</label><input type="number" class="nuocTruoc" min="0" step="1" oninput="tinhTat()"></div>
+        <div class="field"><label>Số nước kỳ hiện tại</label><input type="number" class="nuocNay" min="0" step="1" oninput="tinhTat()"></div>
+      </div>
+      <div class="loi loiNuoc">⚠️ Số nước kỳ hiện tại phải lớn hơn hoặc bằng kỳ trước</div>
+      <div class="calc"><span>Tiền nước <span class="ct-inline ctNuoc"></span></span><b class="tienNuoc">0</b></div>
+    </div>
+    <div class="calc" style="margin-top:14px;padding-top:14px;border-top:1px dashed #e5e7eb;"><span>Tiền rác</span><b class="tienRac">0</b></div>
+    <div class="room-total">
+      <span>Thu Phòng <span class="so-phong-2">${soPhongHienTai()+1}</span></span>
+      <span class="thuPhong">0</span>
+    </div>
+  `;
+  document.getElementById('dsPhong').appendChild(div);
+  danhSoLai();
+  tinhTat();
+}
+
+function xoaPhong(elId){
+  const el = document.getElementById(elId);
+  if(el) el.remove();
+  danhSoLai();
+  tinhTat();
+}
+
+function soPhongHienTai(){
+  return document.querySelectorAll('#dsPhong .card').length;
+}
+
+function danhSoLai(){
+  const phongs = document.querySelectorAll('#dsPhong .card');
+  phongs.forEach((p, i) => {
+    p.querySelectorAll('.so-phong, .so-phong-2').forEach(s => s.textContent = (i+1));
+  });
+}
+
+function num(el){ const v = parseFloat(el.value); return isFinite(v) ? v : 0; }
+
+let demPS = 0;
+function themPhatSinh(loai){
+  demPS++;
+  const id = demPS;
+  const div = document.createElement('div');
+  div.className = 'ps-row';
+  div.id = 'ps-' + id;
+  div.innerHTML = `
+    <div class="field" style="flex:0 0 100px;">
+      <label>Loại</label>
+      <select class="psLoai" onchange="tinhTat()">
+        <option value="thu" ${loai==='thu'?'selected':''}>Thu</option>
+        <option value="chi" ${loai==='chi'?'selected':''}>Chi</option>
+      </select>
+    </div>
+    <div class="field" style="flex:0 0 130px;">
+      <label>Số tiền</label>
+      <input type="number" class="psTien" min="0" step="1" oninput="tinhTat()" placeholder="VD: 5000">
+    </div>
+    <div class="field" style="flex:1 1 200px;">
+      <label>Nội dung</label>
+      <input type="text" class="psNoiDung" oninput="tinhTat()" placeholder="VD: quỹ sinh hoạt">
+    </div>
+    <button class="btn btn-del" onclick="xoaPhatSinh('ps-${id}')">Xóa</button>
+  `;
+  document.getElementById('dsPhatSinh').appendChild(div);
+  tinhTat();
+}
+function xoaPhatSinh(elId){
+  const el = document.getElementById(elId);
+  if(el) el.remove();
+  tinhTat();
+}
+
+function tinhTat(){
+  const giaDien = parseFloat(document.getElementById('giaDien').value) || 0;
+  const giaNuoc = parseFloat(document.getElementById('giaNuoc').value) || 0;
+  const giaRac = parseFloat(document.getElementById('giaRac').value) || 0;
+  let tong = 0;
+  const phongRows = [];
+  document.querySelectorAll('#dsPhong .card').forEach((p, i) => {
+    const gia = num(p.querySelector('.gia'));
+    const dienTruoc = num(p.querySelector('.dienTruoc'));
+    const dienNay = num(p.querySelector('.dienNay'));
+    const nuocTruoc = num(p.querySelector('.nuocTruoc'));
+    const nuocNay = num(p.querySelector('.nuocNay'));
+
+    // Kiểm tra kỳ hiện tại >= kỳ trước
+    const dienLoi = dienNay < dienTruoc;
+    const nuocLoi = nuocNay < nuocTruoc;
+    p.querySelector('.loiDien').classList.toggle('show', dienLoi);
+    p.querySelector('.loiNuoc').classList.toggle('show', nuocLoi);
+    p.querySelector('.dienNay').classList.toggle('invalid', dienLoi);
+    p.querySelector('.nuocNay').classList.toggle('invalid', nuocLoi);
+
+    const dDien = dienLoi ? 0 : (dienNay - dienTruoc);
+    const dNuoc = nuocLoi ? 0 : (nuocNay - nuocTruoc);
+    const tienDien = dDien * giaDien;
+    const tienNuoc = dNuoc * giaNuoc;
+    const tienRac = giaRac;
+    const thuPhong = gia + tienDien + tienNuoc + tienRac;
+    p.querySelector('.tienDien').textContent = fmt(tienDien);
+    p.querySelector('.tienNuoc').textContent = fmt(tienNuoc);
+    p.querySelector('.tienRac').textContent = fmt(tienRac);
+    p.querySelector('.ctDien').textContent = dienLoi ? '' : `${fmt(giaDien)} × (${fmt(dienNay)} − ${fmt(dienTruoc)})`;
+    p.querySelector('.ctNuoc').textContent = nuocLoi ? '' : `${fmt(giaNuoc)} × (${fmt(nuocNay)} − ${fmt(nuocTruoc)})`;
+    p.querySelector('.thuPhong').textContent = fmt(thuPhong);
+    tong += thuPhong;
+    phongRows.push({ ten: 'Phòng ' + (i+1), gia, tienDien, tienNuoc, tienRac, thuPhong });
+  });
+
+  // Thu / chi phát sinh
+  let thuPS = 0, chiPS = 0;
+  const psRows = [];
+  document.querySelectorAll('#dsPhatSinh .ps-row').forEach(r => {
+    const tien = num(r.querySelector('.psTien'));
+    const loai = r.querySelector('.psLoai').value;
+    const nd = r.querySelector('.psNoiDung').value.trim();
+    if(loai === 'thu') thuPS += tien; else chiPS += tien;
+    psRows.push({ loai, tien, nd });
+  });
+
+  // Dựng bảng tổng kết
+  let html = '<tr class="tk-section"><td colspan="2">Thu các phòng</td></tr>';
+  phongRows.forEach(p => {
+    html += `<tr><td>${p.ten}<div class="tk-sub">Phòng ${fmt(p.gia)} + Điện ${fmt(p.tienDien)} + Nước ${fmt(p.tienNuoc)} + Rác ${fmt(p.tienRac)}</div></td><td class="tk-amt-thu">+ ${fmt(p.thuPhong)}</td></tr>`;
+  });
+
+  if(psRows.length){
+    html += '<tr class="tk-section"><td colspan="2">Thu / chi phát sinh</td></tr>';
+    psRows.forEach(r => {
+      const isThu = r.loai === 'thu';
+      const ten = (isThu ? 'Thu' : 'Chi') + (r.nd ? ' — ' + r.nd : '');
+      html += `<tr><td>${ten}</td><td class="${isThu?'tk-amt-thu':'tk-amt-chi'}">${isThu?'+':'−'} ${fmt(r.tien)}</td></tr>`;
+    });
+  }
+  document.getElementById('tkBody').innerHTML = html;
+  document.getElementById('tongKet').textContent = fmt(tong + thuPS - chiPS);
+
+  const t = document.getElementById('thang').value;
+  const nhan = t ? (' ' + t.split('-')[1] + '/' + t.split('-')[0]) : '';
+  document.getElementById('grandNote').textContent = nhan;
+  document.getElementById('tongKetThangLabel').textContent = nhan;
+  const nhanPhong = t ? (' - ' + t.split('-')[1] + '/' + t.split('-')[0]) : '';
+  document.querySelectorAll('#dsPhong .phongThang').forEach(s => s.textContent = nhanPhong);
+}
+
+document.getElementById('thang').addEventListener('change', tinhTat);
+
+// Mặc định hiển thị Phòng 1
+themPhong();
+</script>
+</body>
+</html>
